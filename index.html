@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Task Tracker</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f172a;color:#f8fafc;font:16px system-ui;padding:24px}main{width:min(440px,100%);background:#1e293b;border:1px solid #334155;border-radius:24px;padding:36px;text-align:center}h1{margin:12px 0}p{color:#cbd5e1;line-height:1.6}a,button{display:block;width:100%;padding:14px;border:0;border-radius:10px;font:inherit;font-weight:600;color:white;background:#2563eb;text-decoration:none;cursor:pointer;margin-top:12px}button{background:#334155}a[hidden]{display:none}small{color:#94a3b8;overflow-wrap:anywhere}
-</style></head><body><main><div aria-hidden="true" style="font-size:42px">✓</div><h1>Task Tracker</h1><p>Your workspace, one click away.</p><p id="status" role="status">Loading application address…</p><a id="launch" hidden rel="noopener">Launch application →</a><button id="refresh">Refresh address</button><p><small id="updated"></small></p><small>Use only on approved networks. Address availability does not guarantee server availability.</small></main><script>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f172a;color:#f8fafc;font:16px system-ui;padding:24px}main{width:min(440px,100%);background:#1e293b;border:1px solid #334155;border-radius:24px;padding:36px;text-align:center}h1{margin:12px 0}p{color:#cbd5e1;line-height:1.6}a,button{display:block;width:100%;padding:14px;border:0;border-radius:10px;font:inherit;font-weight:600;color:white;background:#2563eb;text-decoration:none;cursor:pointer;margin-top:12px}button{background:#334155}a[hidden],main[hidden]{display:none}small{color:#94a3b8;overflow-wrap:anywhere}
+</style></head><body><noscript><p>JavaScript is required to look up the application address.</p></noscript><main hidden><div aria-hidden="true" style="font-size:42px">✓</div><h1>Task Tracker</h1><p>Your workspace, one click away.</p><p id="status" role="status">Loading application address…</p><a id="launch" hidden rel="noopener">Launch application →</a><button id="refresh">Refresh address</button><p><small id="updated"></small></p><small>Use only on approved networks. Address availability does not guarantee server availability.</small></main><script>
 const statusEl=document.getElementById('status'), launch=document.getElementById('launch'), updated=document.getElementById('updated'), refresh=document.getElementById('refresh');
-let busy=false, redirectTimer;
+const panel=document.querySelector("main");
+let busy=false;
 async function getConfig(api){
  const url=api?'https://api.github.com/repos/ashari0212/task-tracker-launcher/contents/config.json?ref=main&t='+Date.now():'./config.json?t='+Date.now();
  const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(8000)});
@@ -12,18 +13,18 @@ async function getConfig(api){
  return api?JSON.parse(atob(body.content)):body;
 }
 async function load(){
- if(busy)return;busy=true;clearTimeout(redirectTimer);refresh.disabled=true;launch.hidden=true;launch.removeAttribute('href');updated.textContent='';statusEl.textContent='Checking latest application address…';
+ if(busy)return;busy=true;panel.hidden=true;refresh.disabled=true;launch.hidden=true;launch.removeAttribute('href');updated.textContent='';statusEl.textContent='Checking latest application address…';
  try{
  let c, fallback=false;
  try{c=await getConfig(true);}catch{c=await getConfig(false);fallback=true;}
- if(!c.url){statusEl.textContent='Waiting for initial server registration.';return;}
+ if(!c.url){statusEl.textContent='Waiting for initial server registration.';panel.hidden=false;return;}
  const u=new URL(c.url);
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error('Invalid application URL');
  launch.href=u.href;launch.hidden=false;
  updated.textContent='Last published: '+new Date(c.updated_at).toLocaleString();
  statusEl.textContent=fallback?'Using published fallback address; it may be outdated. Redirecting…':'Latest address found. Redirecting…';
- redirectTimer=setTimeout(()=>window.location.replace(u.href),1200);
- }catch{statusEl.textContent='Address unavailable. Please refresh or contact the administrator.';}
+ window.location.replace(u.href);
+ }catch{statusEl.textContent='Address unavailable. Please refresh or contact the administrator.';panel.hidden=false;}
  finally{busy=false;refresh.disabled=false;}
 }
 refresh.addEventListener('click',load);load();
