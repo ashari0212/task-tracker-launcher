@@ -1,0 +1,20 @@
+[Unit]
+Description=Publish Task Tracker EC2 address to GitHub
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/task-tracker-launcher.env
+ExecStart=/usr/bin/python3 /opt/task-tracker-launcher/update_ip.py
+Restart=on-failure
+RestartSec=60
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+DynamicUser=true
+
+[Install]
+WantedBy=multi-user.target
